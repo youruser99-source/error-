@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>network error!</title>
+    
+</head>
+ <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: #0f172a;
+      color: #f8fafc;
+      gap: 15px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .test-btn {
+      padding: 12px 24px;
+      font-size: 15px;
+      font-weight: 600;
+      background: #3b82f6;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .test-btn:hover {
+      background: #2563eb;
+    }
+
+    /* Common Overlay for All Popups */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+      z-index: 1000;
+    }
+
+    .overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* Higher Z-Index for Password & Deny Popups */
+    #passwordOverlay { z-index: 2000; }
+    #denyOverlay { z-index: 3000; }
+
+    /* Popup Card */
+    .popup-box {
+      background: #1e293b;
+      border: 1px solid #334155;
+      width: 92%;
+      max-width: 420px;
+      padding: 30px 25px;
+      border-radius: 20px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6);
+      transform: scale(0.8) translateY(20px);
+      transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .overlay.active .popup-box {
+      transform: scale(1) translateY(0);
+    }
+
+    /* Icons */
+    .icon-circle {
+      width: 65px;
+      height: 65px;
+      margin: 0 auto 15px;
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 30px;
+    }
+
+    .error-icon {
+      background: rgba(239, 68, 68, 0.15);
+      color: #ef4444;
+      animation: pulse 1.8s infinite;
+    }
+
+    .lock-icon {
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+    }
+
+    .deny-icon {
+      background: rgba(220, 38, 38, 0.2);
+      color: #f87171;
+      animation: shake 0.4s ease-in-out;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+      70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-8px); }
+    }
+
+    .popup-box h2 {
+      font-size: 22px;
+      color: #f8fafc;
+      margin-bottom: 8px;
+    }
+
+    .popup-box p {
+      font-size: 14px;
+      color: #94a3b8;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    /* Editable Link Box */
+    .link-container {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .link-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #38bdf8;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .link-input:not([readonly]) {
+      background: #1e293b;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #38bdf8;
+      color: #ffffff;
+    }
+
+    .edit-btn {
+      background: #334155;
+      color: #e2e8f0;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.2s;
+    }
+
+    .edit-btn:hover { background: #475569; }
+
+    /* Password Input Field */
+    .password-input {
+      width: 100%;
+      padding: 12px 15px;
+      background: #0f172a;
+      border: 1.5px solid #334155;
+      border-radius: 10px;
+      color: #ffffff;
+      font-size: 16px;
+      text-align: center;
+      letter-spacing: 4px;
+      margin-bottom: 20px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .password-input:focus {
+      border-color: #38bdf8;
+    }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      padding: 12px;
+      background: #ef4444;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-primary:hover { background: #dc2626; }
+
+    .btn-blue {
+      flex: 1;
+      padding: 12px;
+      background: #0284c7;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-blue:hover { background: #0369a1; }
+
+    .btn-secondary {
+      padding: 12px 18px;
+      background: #334155;
+      color: #f8fafc;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-secondary:hover { background: #475569; }
+  </style>
+</head>
+<body>
+<h1 style="color:#dc2626">Network Error !</h1>
+<p>An error occurred while trying to access the website .</p>
+  <h3>Internet Status: <span id="statusText" style="color: #4ade80;">Online</span></h3>
+  <button class="test-btn" id="simulateErrorBtn"> Visit Privately 🔒 </button>
+
+  <!-- 1. Network Error Popup -->
+  <div class="overlay" id="networkOverlay">
+    <div class="popup-box">
+      <div class="icon-circle error-icon">⚠️</div>
+      <h2>Network Error!</h2>
+      <p>Internet connection toot gaya hai. Niche diye gaye link ko edit karke ya seedha dusri website par ja sakte hain:</p>
+
+      <div class="link-container">
+        <input 
+          type="text" 
+          id="websiteLink" 
+          class="link-input" 
+          value="https://youruser99-source.github.io/MY-PORTFOLI"
+
+          readonly
+        >
+        <button type="button" class="edit-btn" id="editLinkBtn">Edit ✏️</button>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" id="closeNetworkBtn">Band Karein</button>
+        <button type="button" class="btn-primary" id="visitLinkBtn">Website Par Jayein ↗</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Password Verification Popup -->
+  <div class="overlay" id="passwordOverlay">
+    <div class="popup-box">
+      <div class="icon-circle lock-icon">🔒</div>
+      <h2>Password Required</h2>
+      <p>Website par jane ke liye apna security password enter karein:</p>
+      
+      <input 
+        type="password" 
+        id="passwordInput" 
+        class="password-input" 
+        placeholder="••••"
+      >
+
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" id="cancelPassBtn">Cancel</button>
+        <button type="button" class="btn-blue" id="verifyPassBtn">Verify & Go ➔</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Wrong Password / Access Deny Popup -->
+  <div class="overlay" id="denyOverlay" style="border-color: #ef4444;">
+    <div class="popup-box" style="border: 1.5px solid #ef4444;">
+      <div class="icon-circle deny-icon">⛔</div>
+      <h2 style="color: #f87171;">Wrong Password Access Deny!</h2>
+      <p>Aapne galat password dala hai. Website par jane ki anumati nahi hai.</p>
+      
+      <button type="button" class="btn-primary" id="closeDenyBtn" style="width: 100%;">Try Again</button>
+    </div>
+  </div>
+
+  <script>
+    // Elements
+    const networkOverlay = document.getElementById('networkOverlay');
+    const passwordOverlay = document.getElementById('passwordOverlay');
+    const denyOverlay = document.getElementById('denyOverlay');
+    const statusText = document.getElementById('statusText');
+
+    const simulateErrorBtn = document.getElementById('simulateErrorBtn');
+    const closeNetworkBtn = document.getElementById('closeNetworkBtn');
+    const visitLinkBtn = document.getElementById('visitLinkBtn');
+    const editLinkBtn = document.getElementById('editLinkBtn');
+    const websiteLink = document.getElementById('websiteLink');
+
+    const passwordInput = document.getElementById('passwordInput');
+    const cancelPassBtn = document.getElementById('cancelPassBtn');
+    const verifyPassBtn = document.getElementById('verifyPassBtn');
+    const closeDenyBtn = document.getElementById('closeDenyBtn');
+
+    // Correct Password
+    const CORRECT_PASSWORD = "1955";
+
+    // Real-time Network Detection
+    function updateNetworkStatus() {
+      const online = navigator.onLine;
+      statusText.textContent = online ? 'Online' : 'Offline';
+      statusText.style.color = online ? '#4ade80' : '#ef4444';
+      networkOverlay.classList.toggle('active', !online);
+    }
+
+    window.addEventListener('offline', updateNetworkStatus);
+    window.addEventListener('online', updateNetworkStatus);
+    updateNetworkStatus();
+
+    // Open & Close Network Popup
+    simulateErrorBtn.addEventListener('click', () => {
+      networkOverlay.classList.add('active');
+    });
+
+    closeNetworkBtn.addEventListener('click', () => {
+      networkOverlay.classList.remove('active');
+    });
+
+    // Edit & Save Link
+    editLinkBtn.addEventListener('click', () => {
+      if (websiteLink.hasAttribute('readonly')) {
+        websiteLink.removeAttribute('readonly');
+        websiteLink.focus();
+        websiteLink.select();
+        editLinkBtn.textContent = 'Save ✓';
+        editLinkBtn.style.background = '#10b981';
+        editLinkBtn.style.color = '#fff';
+      } else {
+        websiteLink.setAttribute('readonly', true);
+        editLinkBtn.textContent = 'Edit ✏️';
+        editLinkBtn.style.background = '#334155';
+        editLinkBtn.style.color = '#e2e8f0';
+      }
+    });
+
+    // Ask for the password before opening a valid HTTP(S) URL.
+    visitLinkBtn.addEventListener('click', () => {
+      passwordInput.value = '';
+      networkOverlay.classList.remove('active');
+      passwordOverlay.classList.add('active');
+      passwordInput.focus();
+    });
+
+    cancelPassBtn.addEventListener('click', () => {
+      passwordOverlay.classList.remove('active');
+      if (!navigator.onLine) networkOverlay.classList.add('active');
+    });
+
+    verifyPassBtn.addEventListener('click', () => {
+      if (passwordInput.value !== CORRECT_PASSWORD) {
+        passwordOverlay.classList.remove('active');
+        denyOverlay.classList.add('active');
+        return;
+      }
+
+      let destination;
+      try {
+        destination = new URL(websiteLink.value);
+      } catch (error) {
+        passwordOverlay.classList.remove('active');
+        networkOverlay.classList.add('active');
+        websiteLink.focus();
+        return;
+      }
+
+      if (destination.protocol !== 'https:' && destination.protocol !== 'http:') {
+        passwordOverlay.classList.remove('active');
+        networkOverlay.classList.add('active');
+        websiteLink.focus();
+        return;
+      }
+
+      window.open(destination.href, '_blank', 'noopener,noreferrer');
+      passwordOverlay.classList.remove('active');
+    });
+
+    passwordInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') verifyPassBtn.click();
+    });
+
+    closeDenyBtn.addEventListener('click', () => {
+      denyOverlay.classList.remove('active');
+      passwordOverlay.classList.add('active');
+      passwordInput.focus();
+    });
+  </script>
+</body>
+</html>
